@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAL Viewer - Verifiable Agent Log Explorer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    header {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+    h1 {
+      font-size: 36px;
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #666;
+      font-size: 18px;
+    }
+    .search-box {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 15px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    button {
+      padding: 15px 30px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    .examples {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .example {
+      padding: 8px 16px;
+      background: #f5f5f5;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.3s;
+    }
+    .example:hover {
+      background: #e0e0e0;
+    }
+    #results {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      display: none;
+    }
+    #results.show {
+      display: block;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #667eea;
+      font-size: 18px;
+    }
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .info-card {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .info-row:last-child {
+      border-bottom: none;
+    }
+    .info-label {
+      font-weight: bold;
+      color: #666;
+    }
+    .info-value {
+      color: #333;
+      font-family: monospace;
+    }
+    .attestation {
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 15px;
+      transition: border-color 0.3s;
+    }
+    .attestation:hover {
+      border-color: #667eea;
+    }
+    .attestation-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .attestation-type {
+      display: inline-block;
+      padding: 6px 12px;
+      background: #667eea;
+      color: white;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .attestation-time {
+      color: #999;
+      font-size: 14px;
+    }
+    .attestation-data {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: white;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 14px;
+      margin-right: 10px;
+    }
+    .error {
+      background: #fee;
+      border: 2px solid #faa;
+      color: #c33;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚡ VAL Viewer</h1>
+      <p class="subtitle">Explore any AI agent's verifiable audit trail</p>
+    </header>
+
+    <div class="search-box">
+      <div class="input-group">
+        <input type="text" id="topicInput" placeholder="Enter Hedera HCS Topic ID (e.g., 0.0.10261370)">
+        <button onclick="loadTopic()">View Log</button>
+      </div>
+      <div class="examples">
+        <span style="color: #666; margin-right: 10px;">Examples:</span>
+        <div class="example" onclick="loadExample('0.0.10261370')">Aite's Log</div>
+        <div class="example" onclick="loadExample('0.0.12345')">Demo Agent</div>
+      </div>
+    </div>
+
+    <div id="results">
+      <div id="content"></div>
+    </div>
+  </div>
+
+  <script>
+    function loadExample(topicId) {
+      document.getElementById('topicInput').value = topicId;
+      loadTopic();
+    }
+
+    async function loadTopic() {
+      const topicId = document.getElementById('topicInput').value.trim();
+      
+      if (!topicId) {
+        alert('Please enter a topic ID');
+        return;
+      }
+
+      const results = document.getElementById('results');
+      const content = document.getElementById('content');
+      
+      results.classList.add('show');
+      content.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading attestations from Hedera HCS...</p></div>';
+
+      try {
+        // Fetch topic info
+        const infoResponse = await fetch(`https://mainnet-public.mirrornode.hedera.com/api/v1/topics/${topicId}`);
+        if (!infoResponse.ok) throw new Error('Topic not found');
+        const topicInfo = await infoResponse.json();
+
+        // Fetch messages
+        const messagesResponse = await fetch(`https://mainnet-public.mirrornode.hedera.com/api/v1/topics/${topicId}/messages?limit=100&order=desc`);
+        const messagesData = await messagesResponse.json();
+
+        // Render
+        let html = '<div class="info-card">';
+        html += '<h2 style="margin-bottom: 15px;">📋 Topic Information</h2>';
+        html += `<div class="info-row"><span class="info-label">Topic ID:</span><span class="info-value">${topicId}</span></div>`;
+        html += `<div class="info-row"><span class="info-label">Memo:</span><span class="info-value">${topicInfo.memo || 'N/A'}</span></div>`;
+        html += `<div class="info-row"><span class="info-label">Total Messages:</span><span class="info-value">${messagesData.messages.length}</span></div>`;
+        html += `<div class="info-row"><span class="info-label">View on HashScan:</span><span class="info-value"><a href="https://hashscan.io/mainnet/topic/${topicId}" target="_blank">Open ↗</a></span></div>`;
+        html += '</div>';
+
+        html += '<h2 style="margin: 30px 0 15px 0;">📜 Attestation History</h2>';
+
+        messagesData.messages.reverse().forEach(msg => {
+          const timestamp = new Date(parseFloat(msg.consensus_timestamp) * 1000);
+          let attestation;
+          let messageText = '';
+          
+          try {
+            messageText = Buffer.from(msg.message, 'base64').toString('utf8');
+            attestation = JSON.parse(messageText);
+          } catch (e) {
+            attestation = { type: 'raw', data: { message: messageText } };
+          }
+
+          html += '<div class="attestation">';
+          html += '<div class="attestation-header">';
+          html += `<span class="attestation-type">${attestation.type || 'UNKNOWN'}</span>`;
+          html += `<span class="attestation-time">Seq ${msg.sequence_number} • ${timestamp.toISOString()}</span>`;
+          html += '</div>';
+          html += `<div class="attestation-data">${JSON.stringify(attestation.data || attestation, null, 2)}</div>`;
+          html += '</div>';
+        });
+
+        content.innerHTML = html;
+
+      } catch (error) {
+        content.innerHTML = `<div class="error"><strong>Error:</strong> ${error.message}</div>`;
+      }
+    }
+
+    // Auto-load if topic in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const topicParam = urlParams.get('topic');
+    if (topicParam) {
+      document.getElementById('topicInput').value = topicParam;
+      loadTopic();
+    }
+  </script>
+</body>
+</html>
